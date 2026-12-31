@@ -52,6 +52,7 @@ export default function Home() {
   const [geolocating, setGeolocating] = useState(false);
 
   useEffect(() => {
+    if (import.meta.env.BASE_URL !== "/") return;
     fetch("/api/config")
       .then(res => res.json())
       .then(data => setArcgisApiKey(data.arcgisApiKey || ""))
@@ -61,6 +62,7 @@ export default function Home() {
   const geolocateAbortRef = useRef(false);
 
   useEffect(() => {
+    if (import.meta.env.BASE_URL !== "/") return;
     if (!navigator.geolocation) return;
     setGeolocating(true);
     geolocateAbortRef.current = false;

@@ -19,6 +19,7 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const isPagesPreview = import.meta.env.BASE_URL !== "/";
 
 async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
@@ -37,7 +38,7 @@ async function api<T = any>(path: string, init?: RequestInit): Promise<T> {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<PublicUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isPagesPreview);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = async () => {
@@ -54,7 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => {
+    if (!isPagesPreview) void refresh();
+  }, []);
 
   const login = async (email: string, password: string) => {
     const data = await api<{ user: PublicUser }>("/api/auth/login", {

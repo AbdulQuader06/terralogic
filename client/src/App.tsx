@@ -1,4 +1,4 @@
-import { Router as WouterRouter, Switch, Route, useLocation } from "wouter";
+import { Router as WouterRouter, Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -12,8 +12,11 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import { AuthProvider } from "@/lib/auth";
 import { lazy, Suspense } from "react";
 const BimDesigner = lazy(() => import("@/pages/BimDesigner"));
+const isPagesPreview = import.meta.env.BASE_URL !== "/";
 
 function HomeRoute() {
+  if (isPagesPreview) return <Home />;
+
   return (
     <ProtectedRoute roles={["admin", "user"]}>
       <Home />
@@ -21,31 +24,26 @@ function HomeRoute() {
   );
 }
 
-function RouteFallback() {
-  const [path] = useLocation();
-  const base = import.meta.env.BASE_URL;
-  const pagesRootPaths = new Set(["", "/", base, base.replace(/\/$/, "")]);
+function BimRoute() {
+  const designer = (
+    <Suspense fallback={<div className="h-screen w-screen bg-[#0d1117] flex items-center justify-center text-cyan-400 text-sm">Loading Compliance Checking...</div>}>
+      <BimDesigner />
+    </Suspense>
+  );
 
-  return base !== "/" && pagesRootPaths.has(path) ? <Login /> : <NotFound />;
+  if (isPagesPreview) return designer;
+  return <ProtectedRoute roles={["admin", "user"]}>{designer}</ProtectedRoute>;
 }
 
 function Router() {
-  const rootComponent = import.meta.env.BASE_URL === "/" ? HomeRoute : Login;
-
   return (
     <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
       <Switch>
-        <Route path="/login" component={Login} />
-        <Route path="/register" component={Register} />
-        <Route path="/" component={rootComponent} />
-        <Route path="/bim">
-          <ProtectedRoute roles={["admin", "user"]}>
-            <Suspense fallback={<div className="h-screen w-screen bg-[#0d1117] flex items-center justify-center text-cyan-400 text-sm">Loading Compliance Checking...</div>}>
-              <BimDesigner />
-            </Suspense>
-          </ProtectedRoute>
-        </Route>
-        <Route component={RouteFallback} />
+        <Route path="/login" component={isPagesPreview ? Home : Login} />
+        <Route path="/register" component={isPagesPreview ? Home : Register} />
+        <Route path="/" component={HomeRoute} />
+        <Route path="/bim" component={BimRoute} />
+        <Route component={isPagesPreview ? Home : NotFound} />
       </Switch>
     </WouterRouter>
   );
