@@ -1,4 +1,4 @@
-import { Router as WouterRouter, Switch, Route } from "wouter";
+import { Router as WouterRouter, Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -13,17 +13,31 @@ import { AuthProvider } from "@/lib/auth";
 import { lazy, Suspense } from "react";
 const BimDesigner = lazy(() => import("@/pages/BimDesigner"));
 
+function HomeRoute() {
+  return (
+    <ProtectedRoute roles={["admin", "user"]}>
+      <Home />
+    </ProtectedRoute>
+  );
+}
+
+function RouteFallback() {
+  const [path] = useLocation();
+  const base = import.meta.env.BASE_URL;
+  const pagesRootPaths = new Set(["", "/", base, base.replace(/\/$/, "")]);
+
+  return base !== "/" && pagesRootPaths.has(path) ? <Login /> : <NotFound />;
+}
+
 function Router() {
+  const rootComponent = import.meta.env.BASE_URL === "/" ? HomeRoute : Login;
+
   return (
     <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
       <Switch>
         <Route path="/login" component={Login} />
         <Route path="/register" component={Register} />
-        <Route path="/">
-          <ProtectedRoute roles={["admin", "user"]}>
-            <Home />
-          </ProtectedRoute>
-        </Route>
+        <Route path="/" component={rootComponent} />
         <Route path="/bim">
           <ProtectedRoute roles={["admin", "user"]}>
             <Suspense fallback={<div className="h-screen w-screen bg-[#0d1117] flex items-center justify-center text-cyan-400 text-sm">Loading Compliance Checking...</div>}>
@@ -31,7 +45,7 @@ function Router() {
             </Suspense>
           </ProtectedRoute>
         </Route>
-        <Route component={NotFound} />
+        <Route component={RouteFallback} />
       </Switch>
     </WouterRouter>
   );
